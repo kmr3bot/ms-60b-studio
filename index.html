@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="dark" />
     <link rel="icon" href="data:," />
-    <title>MS-60B+ PC Studio リアルタイム版（RT v10）</title>
+    <title>MS-60B+ PC Studio リアルタイム版（RT v12）</title>
     <style>
       button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
     </style>
@@ -397,35 +397,41 @@
       }
       .brand-badge .zoom, .brand-badge .model { white-space: nowrap; }
 
-      /* ---------- RT v10: smartphone / tablet layout ----------
-         Below desktop width the studio becomes a Handy Guitar Lab
-         style tabbed app: a fixed bottom tab bar （編集／パッチ／
-         ＋追加／接続） switches full-screen views. The editor keeps a
-         slim patch header and the 6-slot chain pinned on top, with
-         only the selected effect's parameters scrolling underneath.
-         The library is a full-screen tab instead of a drawer, and
-         every toolbar action lives in the 接続 tab. Desktop
-         (>=1024px) is untouched: the mobile-only pieces below are
-         display:none there and .chain-wrap is display:contents. */
-      .m-top, .slot-ops, .m-conn-label, .m-sec-label, .mobile-tabbar { display: none; }
+      /* ---------- RT v10/v12: smartphone / tablet layout ----------
+         Below desktop width the editor is the only main screen
+         (RT v12 removed the RT v10 bottom tab bar): a slim header
+         carries patch number/name (tap = patch-list sheet, ◀▶ =
+         previous/next patch), the connect/disconnect button and a
+         ☰ menu sheet holding every toolbar action + the console;
+         the effect library opens as a bottom sheet from an empty
+         slot tap or the 変更 button. The 6-slot chain stays pinned
+         under the header, with only the selected effect's
+         parameters scrolling underneath. Desktop (>=1024px) is
+         untouched: the mobile-only pieces below are display:none
+         there and .chain-wrap is display:contents. */
+      .m-top, .slot-ops, .m-conn-label, .m-sec-label, .m-sheet, .m-sheet-backdrop { display: none; }
       .chain-wrap, .edit-scroll { display: contents; }
       @media (max-width: 1023px) {
-        :root {
-          --mtab-h: calc(58px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
-        }
         html, body { height: 100%; }
         body { padding-bottom: 0; }
         button, select, summary, input { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-        .app { height: calc(100vh - var(--mtab-h)); height: calc(100dvh - var(--mtab-h)); overflow: hidden; }
-        body[data-mview="conn"] .app { overflow-y: auto; }
+        .app { height: 100vh; height: 100dvh; overflow: hidden; }
 
-        /* slim header: patch number/name, dirty pill, connection */
+        /* slim header: ◀ patch number/name ▶, dirty pill,
+           connect/disconnect, ☰ menu */
         .m-top { display: block; flex: none; }
         .m-head {
-          display: flex; align-items: center; gap: 8px; padding: 6px 10px;
+          display: flex; align-items: center; gap: 5px; padding: 6px 8px;
           background: linear-gradient(135deg, #4c0519 0%, #18181b 72%);
           border-bottom: 1px solid var(--line);
         }
+        .m-nav-btn, .m-menu-btn {
+          flex: none; width: 42px; min-height: 48px; border-radius: 10px;
+          border: 1px solid var(--line2); background: rgba(24,24,27,.85);
+          color: var(--text); font-size: 15px; font-weight: 800; padding: 0;
+        }
+        .m-nav-btn:active, .m-menu-btn:active { background: #3f3f46; }
+        .m-menu-btn { font-size: 19px; }
         .m-patch {
           display: flex; align-items: center; gap: 9px; flex: 1; min-width: 0;
           min-height: 48px; padding: 2px 0; border: 0; background: none;
@@ -449,33 +455,63 @@
           color: #fbbf24; border-radius: 999px; padding: 4px 9px;
           font-family: var(--mono); font-size: 11px; font-weight: 800; white-space: nowrap;
         }
-        .m-conn {
+        .m-conn-btn {
           flex: none; display: flex; align-items: center; gap: 6px;
-          font-family: var(--mono); font-size: 11px; font-weight: 700; color: var(--dim);
-          white-space: nowrap;
+          min-height: 48px; border-radius: 10px; padding: 4px 11px;
+          border: 1px solid var(--accent); background: var(--accent); color: #fff;
+          font-size: 13px; font-weight: 800; white-space: nowrap;
+          box-shadow: 0 2px 10px rgba(225,29,72,.35);
         }
+        .m-conn-btn .dot { width: 9px; height: 9px; background: rgba(255,255,255,.55); }
+        .m-conn-btn.on {
+          background: rgba(6,46,36,.9); border-color: rgba(52,211,153,.7);
+          color: #6ee7b7; box-shadow: none;
+        }
+        .m-conn-btn:disabled { opacity: .5; box-shadow: none; }
         .m-top .notice { margin: 8px 10px 0; }
         .m-top .import-bar { margin: 8px 10px 0; }
 
-        /* one view at a time; header + console belong to the 接続 tab */
-        header.studio-header, footer.console { display: none; }
-        body[data-mview="conn"] header.studio-header { display: block; }
-        body[data-mview="conn"] footer.console { display: block; }
-        body[data-mview="conn"] .m-head { display: none; }
+        /* The editor is the only main screen. The patch bank, the
+           desktop header + console, and the effect library live in
+           bottom sheets (JS moves those nodes into the sheet bodies
+           at this width and restores them on PC). */
         .workspace { display: flex; flex: 1; min-height: 0; }
-        body[data-mview="conn"] .workspace { display: none; }
-        .col-bank, .col-main, .col-lib { display: none; flex: 1; min-width: 0; min-height: 0; }
-        body[data-mview="edit"] .col-main { display: flex; }
-        body[data-mview="bank"] .col-bank { display: flex; }
-        body[data-mview="lib"] .col-lib { display: flex; }
-        .lib-backdrop { display: none !important; }
-        .col-lib {
-          position: static; width: auto; transform: none; visibility: visible;
-          border-left: 0; box-shadow: none; transition: none;
+        .col-main { display: flex; flex: 1; min-width: 0; min-height: 0; }
+        .m-sheet-backdrop {
+          display: block; position: fixed; inset: 0; z-index: 43;
+          background: rgba(0,0,0,.6);
         }
+        .m-sheet {
+          display: flex; flex-direction: column;
+          position: fixed; left: 0; right: 0; bottom: 0; z-index: 44;
+          max-height: 88vh; max-height: 88dvh;
+          background: #0b0b0e; border-top: 1px solid var(--line2);
+          border-radius: 16px 16px 0 0; box-shadow: 0 -18px 44px rgba(0,0,0,.65);
+          padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+        }
+        .m-sheet[hidden], .m-sheet-backdrop[hidden] { display: none !important; }
+        .m-sheet-head {
+          flex: none; display: flex; align-items: center; justify-content: space-between;
+          gap: 8px; padding: 10px 12px 8px; border-bottom: 1px solid var(--line);
+        }
+        .m-sheet-title { font-family: var(--mono); font-size: 14px; font-weight: 800; letter-spacing: .04em; }
+        .m-sheet-close { flex: none; min-height: 44px; padding: 6px 14px; font-size: 13px; }
+        .m-sheet-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+        #mMenuSheetBody { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+        .m-sheet .col-bank { display: flex; flex: 1; min-width: 0; min-height: 0; }
+        /* library as a bottom sheet instead of the PC side drawer */
+        .col-lib {
+          left: 0; right: 0; top: auto; bottom: 0; width: auto;
+          height: 88vh; height: 88dvh;
+          border-left: 0; border-top: 1px solid var(--line2);
+          border-radius: 16px 16px 0 0; box-shadow: 0 -18px 44px rgba(0,0,0,.65);
+          transform: translateY(105%);
+          padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+        }
+        .col-lib.open { transform: none; }
         .col-lib .scroll-list { flex: 1; overflow-y: auto; min-height: 0; }
 
-        /* ---- 編集 tab ---- */
+        /* ---- editor (the main screen) ---- */
         /* Header and chain are structurally fixed; only .edit-scroll
            (parameters, then patch settings) scrolls underneath. */
         .col-main { overflow: hidden; padding: 0; gap: 0; }
@@ -487,6 +523,7 @@
         .edit-scroll {
           display: block; flex: 1; min-height: 0; overflow-y: auto;
           -webkit-overflow-scrolling: touch;
+          padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
         }
         .chain-bar { display: none; }
         .chain-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
@@ -580,7 +617,7 @@
         .bank-file-bar .btn, .bank-file-bar label.file-label { min-height: 48px; }
         .safety-note { margin: 0 10px 16px; }
 
-        /* ---- パッチ tab ---- */
+        /* ---- patch-list sheet ---- */
         .col-bank .col-head { padding: 10px; }
         .col-bank .col-title { font-size: 14px; }
         input.search-input { font-size: 16px; min-height: 48px; }
@@ -591,7 +628,7 @@
         .bank-name { font-size: 17px; }
         .bank-note { font-size: 12px; }
 
-        /* ---- ＋追加 tab ---- */
+        /* ---- library sheet ---- */
         .col-lib .col-head { padding: 10px; }
         .col-lib .col-head .row { flex-wrap: wrap; gap: 6px; }
         .lib-close { min-height: 44px; padding: 6px 14px; font-size: 13px; }
@@ -602,7 +639,7 @@
         .lib-card .nm { font-size: 16px; }
         .lib-add { width: 78px; min-height: 58px; font-size: 15px; }
 
-        /* ---- 接続 tab ---- */
+        /* ---- ☰ menu sheet (desktop header + console, moved in) ---- */
         header.studio-header { padding: 10px; }
         .header-row { flex-direction: column; align-items: stretch; }
         .brand .sub { display: none; }
@@ -632,20 +669,10 @@
         .btn-send { min-height: 48px; padding: 6px 16px; }
         .foot-note { padding-bottom: 14px; }
 
-        /* bottom tab bar */
-        .mobile-tabbar {
-          display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 45;
-          height: var(--mtab-h);
-          background: rgba(14,14,17,.98); border-top: 1px solid var(--line2);
-          padding: 6px 8px max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
-          gap: 6px;
+        .toast {
+          top: auto; right: 12px; left: 12px; max-width: none;
+          bottom: calc(12px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
         }
-        .mobile-tabbar button {
-          flex: 1; min-height: 52px; border-radius: 10px; border: 1px solid var(--line);
-          background: #18181b; color: var(--dim); font-size: 14px; font-weight: 800; padding: 4px 2px;
-        }
-        .mobile-tabbar button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
-        .toast { top: auto; bottom: calc(var(--mtab-h) + 12px); right: 12px; left: 12px; max-width: none; }
         .dialog .acts .btn { min-height: 52px; }
       }
       @media (max-width: 640px) {
@@ -721,7 +748,7 @@
           <div class="brand">
             <div class="brand-badge"><span class="zoom">ZOOM</span><span style="color:#71717a">|</span><span class="model">MS-60B+</span></div>
             <div>
-              <div><h1>MS-60B+ PC STUDIO</h1><span class="chip rt-ver">RT v10</span><span class="chip rt-badge">リアルタイム版</span><span class="chip">スマホ対応</span><span class="chip">Family: 0x6E / Model: 0x27</span></div>
+              <div><h1>MS-60B+ PC STUDIO</h1><span class="chip rt-ver">RT v12</span><span class="chip rt-badge">リアルタイム版</span><span class="chip">スマホ対応</span><span class="chip">Family: 0x6E / Model: 0x27</span></div>
               <p class="sub">Web MIDI SysEx Direct Editor &amp; All-Knobs LCD Studio</p>
             </div>
           </div>
@@ -762,10 +789,12 @@
       </header>
 
       <!-- Mobile slim header (smartphone/tablet only, shown via CSS):
-           current patch, unsaved marker, connection state — always on
-           screen above the tab content, Handy Guitar Lab style. -->
+           ◀ patch number/name (tap = patch-list sheet) ▶, unsaved
+           marker, connect/disconnect button, ☰ menu sheet — always
+           on screen above the editor, Handy Guitar Lab style. -->
       <div class="m-top" id="mTop">
         <div class="m-head">
+          <button type="button" class="m-nav-btn" id="mPrevPatch" aria-label="前のパッチへ">◀</button>
           <button type="button" class="m-patch" id="mPatchBtn" aria-label="パッチ一覧を開く">
             <span class="m-patch-num" id="mPatchNum">001</span>
             <span class="m-patch-main">
@@ -773,8 +802,10 @@
               <span class="m-patch-sub" id="mPatchSub"></span>
             </span>
           </button>
+          <button type="button" class="m-nav-btn" id="mNextPatch" aria-label="次のパッチへ">▶</button>
           <span class="m-dirty" id="mDirty" hidden>●未保存</span>
-          <span class="m-conn"><span class="dot" id="mConnDot"></span><span id="mConnText">未接続</span></span>
+          <button type="button" class="m-conn-btn" id="mConnBtn" aria-label="MS-60B+ に接続"><span class="dot" id="mConnDot"></span><span id="mConnText">接続</span></button>
+          <button type="button" class="m-menu-btn" id="mMenuBtn" aria-label="メニューを開く">☰</button>
         </div>
       </div>
 
@@ -845,7 +876,7 @@
             <div class="slot-ops" id="slotOps"></div>
           </div>
 
-          <!-- Mobile: the only scrolling region of the editor tab
+          <!-- Mobile: the only scrolling region of the editor screen
                (parameters, then patch settings moved in by JS).
                PC: display:contents, so the centre column is as before. -->
           <div class="edit-scroll" id="editScroll">
@@ -855,7 +886,7 @@
             <p class="safety-points">接続するとバンク側の内容は本体の内容で上書きされます。書き込み中はUSBケーブルを抜かないでください。</p>
             <details class="spec-details">
               <summary>仕様・詳しい説明</summary>
-              <p>【リアルタイム版の動作】接続すると、本体の全パッチ（001〜100）がバンクへ自動で取り込まれます（進み具合が表示され、途中で中断できます／バンク側の内容は本体の内容で上書きされます）。接続中のパラメータ変更は、ドラッグしている最中から実機の編集バッファへ小さなメッセージ（15バイト）で即時反映されます（メモリーへの書き込みはドラッグ中には行いません）。スライダーを離したり値を確定したりしてもすぐには保存せず、そのパラメータは未保存として名前の横に「●未保存」マークが付きます。別のパラメータやパラメータ以外の部分を操作して、そのパラメータから選択が外れた時点で、検証済みの手順で同じ番号のメモリーへ自動保存します（同じパラメータを繰り返し調整しても、選択が外れるまで保存は1回にまとまります）。パッチ切替・バンク操作・切断の前にも未保存分があれば先に保存し、ページを閉じる／隠すときも未保存分があれば保存を試みます。読み戻し照合は裏側で行うので操作は待たされず、不一致が出たときだけコンソールと画面下部の表示で知らせます。スロットのON/OFFとエフェクトの追加（差し替え）も編集バッファへ即時反映され、編集中のスロットは実機の画面にも追随します。編集バッファ方式の確認応答が得られない場合は、その操作だけ従来方式（選択が外れた時点の全体書き込み）で反映し、コンソールに記録します。RT送信の前には Editor ON（0x50）を送り（メモリー保存でOFFに戻るたびに送り直します）、確認応答の待ち時間は1000msです。1回の送信が失敗してもそのパラメータへの送信は打ち切らないので、失敗してもドラッグ中は送信を続けます。接続後の最初のRT送信については、送信バイト列と結果（応答の生バイト／タイムアウト／内容不一致）をコンソールとRTステータスに表示します。RT v7では、ペダルから読み取ったデータで先頭の空きスロット（SLOT 1が空のパッチ）をファイル形式のダミーヘッダーと誤認し、エフェクトの位置が1つ前にずれていた問題を直しました（ずれた位置へのRT送信は実機の空きスロットに届くため、ドラッグに音がついてきませんでした）。あわせて、RT送信とメモリー保存が同時に走らないよう直列化し、ライブ反映が応答なしで止まった場合もパッチ切替や保存の成功時に自動で再試行するようにしました。パッチ選択（実機も切替）・名前変更・全クリア（空パッチ「EMPTY」として書き込み）・移動や削除などの構成変更は従来通りメモリー書き込みで反映されます。ライブ書込の前にはそのメモリーの元の内容を自動でバックアップし、「元に戻す」で復元できます。編集は「編集Undo / Redo」で取り消し・やり直しができます。書き込み中はUSBケーブルを抜かないでください。RT v10ではスマホ幅（1023px以下）のレイアウトをHandy Guitar Lab風に作り直しました: 下部タブ「編集／パッチ／＋追加／接続」で切り替え、編集画面ではパッチ名・接続状態・●未保存の細いヘッダーと6枠チェーン（ランプタップでON/OFF、空き枠は点線の＋）を固定表示し、選択中スロットの変更・削除・移動ボタン行の下でパラメータだけが縦スクロールします。パッチ名・メモ・プリセット等の設定はパラメータの下、接続・READ ALL／WRITE・バンクJSON・.zptc・チューナー・コンソールは「接続」タブにあります。PC幅（1024px以上）の表示と、RTライブ送信・選択解除時保存などの動作は従来通りです。</p>
+              <p>【リアルタイム版の動作】接続すると、本体の全パッチ（001〜100）がバンクへ自動で取り込まれます（進み具合が表示され、途中で中断できます／バンク側の内容は本体の内容で上書きされます）。接続中のパラメータ変更は、ドラッグしている最中から実機の編集バッファへ小さなメッセージ（15バイト）で即時反映されます（メモリーへの書き込みはドラッグ中には行いません）。スライダーを離したり値を確定したりしてもすぐには保存せず、そのパラメータは未保存として名前の横に「●未保存」マークが付きます。別のパラメータやパラメータ以外の部分を操作して、そのパラメータから選択が外れた時点で、検証済みの手順で同じ番号のメモリーへ自動保存します（同じパラメータを繰り返し調整しても、選択が外れるまで保存は1回にまとまります）。パッチ切替・バンク操作・切断の前にも未保存分があれば先に保存し、ページを閉じる／隠すときも未保存分があれば保存を試みます。読み戻し照合は裏側で行うので操作は待たされず、不一致が出たときだけコンソールと画面下部の表示で知らせます。スロットのON/OFFとエフェクトの追加（差し替え）も編集バッファへ即時反映され、編集中のスロットは実機の画面にも追随します。編集バッファ方式の確認応答が得られない場合は、その操作だけ従来方式（選択が外れた時点の全体書き込み）で反映し、コンソールに記録します。RT送信の前には Editor ON（0x50）を送り（メモリー保存でOFFに戻るたびに送り直します）、確認応答の待ち時間は1000msです。1回の送信が失敗してもそのパラメータへの送信は打ち切らないので、失敗してもドラッグ中は送信を続けます。接続後の最初のRT送信については、送信バイト列と結果（応答の生バイト／タイムアウト／内容不一致）をコンソールとRTステータスに表示します。RT v7では、ペダルから読み取ったデータで先頭の空きスロット（SLOT 1が空のパッチ）をファイル形式のダミーヘッダーと誤認し、エフェクトの位置が1つ前にずれていた問題を直しました（ずれた位置へのRT送信は実機の空きスロットに届くため、ドラッグに音がついてきませんでした）。あわせて、RT送信とメモリー保存が同時に走らないよう直列化し、ライブ反映が応答なしで止まった場合もパッチ切替や保存の成功時に自動で再試行するようにしました。パッチ選択（実機も切替）・名前変更・全クリア（空パッチ「EMPTY」として書き込み）・移動や削除などの構成変更は従来通りメモリー書き込みで反映されます。ライブ書込の前にはそのメモリーの元の内容を自動でバックアップし、「元に戻す」で復元できます。編集は「編集Undo / Redo」で取り消し・やり直しができます。書き込み中はUSBケーブルを抜かないでください。RT v10ではスマホ幅（1023px以下）のレイアウトをHandy Guitar Lab風に作り直しました: 下部タブ「編集／パッチ／＋追加／接続」で切り替え、編集画面ではパッチ名・接続状態・●未保存の細いヘッダーと6枠チェーン（ランプタップでON/OFF、空き枠は点線の＋）を固定表示し、選択中スロットの変更・削除・移動ボタン行の下でパラメータだけが縦スクロールします。パッチ名・メモ・プリセット等の設定はパラメータの下、接続・READ ALL／WRITE・バンクJSON・.zptc・チューナー・コンソールは「接続」タブにあります。RT v11ではスマホ幅のパラメータスライダーを相対ドラッグ方式にしました: スライダーに触れただけでは値は変わらず、横にドラッグした量だけ現在値から増減します（縦の動きはそのままスクロールになります）。RT v12ではスマホ幅の下部タブバーを廃止し、編集画面を唯一のメイン画面にしました（パラメータ領域はその分広がります）: 最上段のパッチ番号・名前をタップするとパッチ一覧シートが開いて選択でき、◀▶で前後のパッチへ切り替えられます。接続／切断ボタンも最上段にあり、READ ALL・WRITE・バンク保存/読込（JSON）・.zptc保存/読込・チューナー・元に戻す・コンソールは最上段の☰メニューシートに入っています。エフェクトライブラリは空きスロットのタップ／「変更」ボタンからシート表示します。PC幅（1024px以上）の表示とスライダー操作、RTライブ送信・選択解除時保存などの動作は従来通りです。</p>
             </details>
           </div>
           </div>
@@ -901,17 +932,29 @@
             </div>
           </div>
         </div>
-        <p class="foot-note">実機接続はAndroidスマホ／PCのChrome・Edgeでこのページを直接開いてください（埋め込み表示ではUSB MIDIの許可がブロックされます。iPhone/iPadはWeb MIDI非対応のため実機接続はできません）。スマホでは下部タブ「編集／パッチ／＋追加／接続」で切り替えて使えます。Handy Guitar Lab for MS-60B+ はiOS専用でPC/Android版はありません。SysExプロトコルはZOOM公式仕様ではなく、オープンソースの解析（zoom-zt2）に基づきます。編集バッファ方式のメッセージは thammer/zoom-explorer の解析に基づき、MS-60B+ 実機で動作確認済みです。</p>
+        <p class="foot-note">実機接続はAndroidスマホ／PCのChrome・Edgeでこのページを直接開いてください（埋め込み表示ではUSB MIDIの許可がブロックされます。iPhone/iPadはWeb MIDI非対応のため実機接続はできません）。スマホでは最上段のパッチ番号タップでパッチ一覧、◀▶で前後パッチ切替、接続ボタンと☰メニュー（READ ALL・WRITE・ファイル・チューナー・コンソール）で操作します。Handy Guitar Lab for MS-60B+ はiOS専用でPC/Android版はありません。SysExプロトコルはZOOM公式仕様ではなく、オープンソースの解析（zoom-zt2）に基づきます。編集バッファ方式のメッセージは thammer/zoom-explorer の解析に基づき、MS-60B+ 実機で動作確認済みです。</p>
       </footer>
 
-      <!-- Mobile tab bar (smartphone/tablet only, shown via CSS) -->
-      <nav class="mobile-tabbar" aria-label="スマホ用画面切替">
-        <button type="button" id="mtabEdit" class="active">編集</button>
-        <button type="button" id="mtabBank">パッチ</button>
-        <button type="button" id="mtabLib">＋追加</button>
-        <button type="button" id="mtabConn">接続</button>
-      </nav>
     </div>
+
+    <!-- Mobile sheets (smartphone/tablet only, shown via CSS): the
+         patch bank and the desktop header + console are moved into
+         these bodies by JS at narrow widths and restored on PC. -->
+    <div class="m-sheet-backdrop" id="mSheetBackdrop" hidden></div>
+    <section class="m-sheet" id="mBankSheet" hidden aria-label="パッチ一覧">
+      <div class="m-sheet-head">
+        <span class="m-sheet-title">パッチ一覧</span>
+        <button type="button" class="btn m-sheet-close" data-close-sheet>✕ 閉じる</button>
+      </div>
+      <div class="m-sheet-body" id="mBankSheetBody"></div>
+    </section>
+    <section class="m-sheet" id="mMenuSheet" hidden aria-label="メニュー">
+      <div class="m-sheet-head">
+        <span class="m-sheet-title">メニュー</span>
+        <button type="button" class="btn m-sheet-close" data-close-sheet>✕ 閉じる</button>
+      </div>
+      <div class="m-sheet-body" id="mMenuSheetBody"></div>
+    </section>
 
     <!-- Write confirm dialog -->
     <div class="dialog-backdrop" id="writeDialog" hidden>
@@ -4956,13 +4999,16 @@ class PedalMidi {
     </script>
     <script>
 "use strict";
-/* MS-60B+ PC Studio リアルタイム版（RT v10）— UI logic
+/* MS-60B+ PC Studio リアルタイム版（RT v12）— UI logic
    (vanilla port of the PC Studio React app). Bank storage is
    file-based: export/import JSON. Based on the standalone v22 build;
    only the live-reflection path differs (edit-buffer RT layer).
    RT v10: smartphone/tablet widths (<=1023px) get a Handy Guitar
-   Lab style tabbed layout （編集／パッチ／＋追加／接続） with the
-   chain pinned above the parameters; PC rendering is unchanged. */
+   Lab style layout with the chain pinned above the parameters.
+   RT v12: the bottom tab bar is gone — the editor is the only
+   main screen, patch selection / connect / menu live in the top
+   header, and the bank, toolbar + console, and library open as
+   bottom sheets. PC rendering is unchanged. */
 
 // Pristine copy of this document, captured before any rendering, so the
 // "download standalone file" button can save the page exactly as authored.
@@ -5100,11 +5146,11 @@ let logs = [];
 // click reopens); on phones it starts open as before.
 let consoleOpen = typeof window === "undefined" || window.innerWidth < 1024;
 let tunerOn = false;        // v21: pedal tuner state as last toggled from here
-// RT v10: narrow-width tabbed layout. The breakpoint matches the
+// RT v10/v12: narrow-width layout. The breakpoint matches the
 // existing smartphone/tablet branch (desktop starts at 1024px).
 const MOBILE_MQ = window.matchMedia("(max-width: 1023px)");
 const isMobileLayout = () => MOBILE_MQ.matches;
-let mobileView = "edit";    // "edit" | "bank" | "lib" | "conn"
+let mobileSheet = null;     // null | "bank" | "menu" (library has libOpen)
 let lastRtStatus = "";      // mirrored into the mobile slim header
 // v20: mouse-wheel editing is armed only for the parameter the user last
 // clicked / focused; the key identifies it across re-renders
@@ -5509,8 +5555,104 @@ function buildParamControl(fx, paramIndex, rawValue, onChange, slotRaw) {
     };
     // Dragging only updates the editor; the device is written when the
     // slider is released ("change"), per the live-sync spec.
-    slider.addEventListener("input", () => set(Number(slider.value), slider, false));
-    slider.addEventListener("change", () => set(Number(slider.value), slider, true));
+    //
+    // RT v11: on narrow widths (<=1023px) the slider uses relative
+    // dragging instead of the native absolute-position behaviour.
+    // Touching the track used to jump the value straight to the touch
+    // point, so a scroll that started on a slider (or a slightly
+    // missed grab) changed the sound. Now pointerdown only records
+    // the start value and position; the value moves relative to where
+    // it started, in proportion to horizontal travel (a full
+    // slider-row width of travel covers ~80% of the range, a little
+    // finer than absolute). Vertical movement stays a page scroll:
+    // the slider keeps touch-action: pan-y, and the drag only locks
+    // in once horizontal travel passes a small threshold without
+    // being dominated by vertical travel (the threshold is subtracted
+    // back out, so the value leaves its start point smoothly). RT
+    // live send, the ●未保存 marker and deselect-time save all flow
+    // through the same set() -> onChange path as before. PC widths
+    // (>=1024px) keep the native click-to-jump + drag untouched.
+    let relDrag = null;          // active relative-drag gesture (narrow widths)
+    let relSuppressUntil = 0;    // swallow native input/change right after a gesture
+    let relLastValue = null;     // value to restore if a native event slips through
+    const REL_LOCK_PX = 10;      // horizontal travel that locks the drag in
+    slider.addEventListener("pointerdown", (e) => {
+      if (!isMobileLayout()) return;
+      // A second finger landing mid-gesture must not jump the value
+      // either; the first pointer keeps owning the drag.
+      e.preventDefault();
+      if (relDrag) return;
+      relDrag = {
+        id: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        startValue: Number(slider.value),
+        value: Number(slider.value),
+        locked: false,
+        abandoned: false,   // vertical-first gesture: left to scrolling
+        changed: false,     // an intermediate value was already sent
+        rowWidth: row.getBoundingClientRect().width || slider.getBoundingClientRect().width || 1,
+      };
+      try { slider.setPointerCapture(e.pointerId); } catch { /* capture is best-effort */ }
+      // preventDefault above stops the native focus; restore it so
+      // keyboard adjustment and the wheel-arming focus path still work.
+      try { slider.focus({ preventScroll: true }); } catch { /* older engines */ }
+    });
+    slider.addEventListener("pointermove", (e) => {
+      const g = relDrag;
+      if (!g || e.pointerId !== g.id || g.abandoned) return;
+      const dx = e.clientX - g.startX;
+      const dy = e.clientY - g.startY;
+      if (!g.locked) {
+        if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx) * 1.5) { g.abandoned = true; return; }
+        if (Math.abs(dx) < REL_LOCK_PX || Math.abs(dx) < Math.abs(dy)) return;
+        g.locked = true;
+      }
+      const eff = Math.sign(dx) * Math.max(0, Math.abs(dx) - REL_LOCK_PX);
+      let v = g.startValue + (eff / g.rowWidth) * (c.max - c.min) * 0.8;
+      v = c.min + Math.round((v - c.min) / c.step) * c.step;
+      v = Math.round(Math.max(c.min, Math.min(c.max, v)) * 100) / 100;
+      if (v !== g.value) {
+        g.value = v;
+        g.changed = true;
+        set(v, null, false);
+      }
+    });
+    const endRelDrag = (e) => {
+      const g = relDrag;
+      if (!g || e.pointerId !== g.id) return;
+      relDrag = null;
+      relLastValue = g.value;
+      relSuppressUntil = performance.now() + 300;
+      // Commit exactly like a native slider release — including after
+      // a pointercancel that followed real movement (the value was
+      // already RT-sent, so it must be marked ●未保存 and take its
+      // history snapshot). A plain tap, or a scroll that started on
+      // the slider, changed nothing and commits nothing.
+      if (g.changed) set(g.value, null, true);
+    };
+    slider.addEventListener("pointerup", endRelDrag);
+    slider.addEventListener("pointercancel", endRelDrag);
+    slider.addEventListener("input", () => {
+      // While a relative drag owns the gesture (or just ended), the
+      // native absolute-position value must never reach the editor:
+      // restore the gesture's value and drop the event. On PC widths
+      // relDrag is always null and this is the original handler.
+      if (relDrag) { slider.value = String(relDrag.value); return; }
+      if (performance.now() < relSuppressUntil) {
+        if (relLastValue !== null) slider.value = String(relLastValue);
+        return;
+      }
+      set(Number(slider.value), slider, false);
+    });
+    slider.addEventListener("change", () => {
+      if (relDrag || performance.now() < relSuppressUntil) {
+        const v = relDrag ? relDrag.value : relLastValue;
+        if (v !== null) slider.value = String(v);
+        return;
+      }
+      set(Number(slider.value), slider, true);
+    });
     num.addEventListener("change", () => set(Number(num.value), num, true));
     wrap.addEventListener("wheel", (e) => {
       if (e.ctrlKey || e.metaKey) return;
@@ -5635,9 +5777,10 @@ function buildParamControl(fx, paramIndex, rawValue, onChange, slotRaw) {
 // ---------------------------------------------------------------------------
 // Rendering
 // ---------------------------------------------------------------------------
-// RT v10: keep the mobile slim header (patch number/name, ●未保存
-// pill, connection state, RT status / DSP) in sync. Cheap text
-// updates only; called from the render paths that already run.
+// RT v10/v12: keep the mobile slim header (patch number/name,
+// ●未保存 pill, connect/disconnect button, RT status / DSP) in
+// sync. Cheap text updates only; called from the render paths
+// that already run.
 function updateMobileHead() {
   const num = $("mPatchNum");
   if (!num) return;
@@ -5645,8 +5788,12 @@ function updateMobileHead() {
   $("mPatchName").textContent = slot().name || "EMPTY";
   $("mDirty").hidden = !deferredDirty.size;
   const connected = midiState === "connected";
+  const connBtn = $("mConnBtn");
   $("mConnDot").classList.toggle("on", connected);
-  $("mConnText").textContent = connected ? "接続中" : "未接続";
+  connBtn.classList.toggle("on", connected);
+  $("mConnText").textContent = busy === "connect" ? "接続中…" : connected ? "切断" : "接続";
+  connBtn.setAttribute("aria-label", connected ? "MS-60B+ から切断（接続中）" : "MS-60B+ に接続");
+  connBtn.disabled = busy === "connect" || (!connected && !pedalMidiSupported());
   $("mPatchSub").textContent = lastRtStatus
     ? `RT: ${lastRtStatus}`
     : `DSP ${dspTotal().toFixed(1)}% · ${filledCount(chain())}/6 FX`;
@@ -5659,11 +5806,12 @@ function updateBankFileNote() {
 }
 
 function renderBank() {
-  // RT v10: on narrow widths the bank is its own tab; rebuilding its
-  // 100 rows while the editor is showing (e.g. on every slider-drag
-  // tick via setParam) only costs drag smoothness. The tab renders
-  // fresh when opened (setMobileView), so nothing goes stale.
-  if (isMobileLayout() && mobileView !== "bank") return;
+  // RT v10/v12: on narrow widths the bank lives in a sheet;
+  // rebuilding its 100 rows while the sheet is closed (e.g. on
+  // every slider-drag tick via setParam) only costs drag
+  // smoothness. The sheet renders fresh when opened
+  // (openMobileSheet), so nothing goes stale.
+  if (isMobileLayout() && mobileSheet !== "bank") return;
   const list = $("bankList");
   list.textContent = "";
   const q = bankSearch.trim().toLowerCase();
@@ -5770,12 +5918,14 @@ function renderChainMobile() {
       const card = el("div", "mslot empty" + (isSel ? " selected" : ""));
       const pick = el("button", "mslot-pick");
       pick.type = "button";
-      pick.setAttribute("aria-label", `SLOT ${i + 1}（空き）を選択`);
+      pick.setAttribute("aria-label", `SLOT ${i + 1}（空き）にエフェクトを追加`);
       pick.setAttribute("aria-pressed", isSel ? "true" : "false");
       pick.appendChild(el("span", "mslot-num", String(i + 1)));
       pick.appendChild(el("span", "mslot-plus", "＋"));
       pick.appendChild(el("span", "mslot-cat", "空き"));
-      pick.addEventListener("click", () => { selected = i; renderAll(); });
+      // RT v12: tapping an empty slot opens the library sheet for
+      // that slot directly (no ＋追加 tab anymore).
+      pick.addEventListener("click", () => { selected = i; renderAll(); openLibrary(i, false); });
       card.appendChild(pick);
       grid.appendChild(card);
       continue;
@@ -5926,7 +6076,7 @@ function renderLcd() {
     const empty = el("div", "lcd-empty");
     if (isMobileLayout()) {
       empty.appendChild(el("p", "t", `SLOT ${selected + 1} は空きです`));
-      empty.appendChild(el("p", "s", "上の「＋ 追加」ボタンか下部の「＋追加」タブからエフェクトを選ぶと、ここに全パラメータが表示されます"));
+      empty.appendChild(el("p", "s", "空きスロットをタップしてエフェクトを選ぶと、ここに全パラメータが表示されます"));
     } else {
       empty.appendChild(el("p", "t", "NO EFFECT SELECTED"));
       empty.appendChild(el("p", "s", "「＋ エフェクト追加」ボタンでライブラリを開いてモデルを選ぶと、ここに全パラメータが表示されます"));
@@ -6036,12 +6186,13 @@ function libCard(fx, ch) {
   return card;
 }
 
-// The library lives in a slide-in drawer: it only appears when the user
-// asks to add an effect, and closes again once one has been added.
+// The library lives in a slide-in drawer (PC) / bottom sheet
+// (phone): it only appears when the user asks to add an effect,
+// and closes again once one has been added.
 // RT v5: the library acts on a target slot. libTargetSlot is the slot
-// the user opened it for (an empty slot's "＋ 追加" card, or a filled
-// slot's "変更" button with libReplace = true); null means "the first
-// empty slot" (the header add button / mobile tab).
+// the user opened it for (an empty slot tap, or a filled slot's
+// "変更" button with libReplace = true); null means "the first
+// empty slot" (the PC header add button).
 let libOpen = false;
 let libTargetSlot = null;
 let libReplace = false;
@@ -6056,69 +6207,75 @@ function openLibrary(slotIndex, replace) {
   libTargetSlot = typeof slotIndex === "number" ? slotIndex : null;
   libReplace = !!replace && libTargetSlot !== null;
   libOpen = true;
-  // RT v10: on narrow widths the library is the ＋追加 tab (full
-  // screen, no backdrop, no auto-focus keyboard); on PC it stays the
-  // slide-in drawer. The target slot / replace context is the same.
-  if (isMobileLayout()) setMobileView("lib");
+  // RT v12: on narrow widths the library is a bottom sheet opened
+  // from context (empty slot tap / 変更 button; no auto-focus
+  // keyboard); on PC it stays the slide-in drawer. The target
+  // slot / replace context is the same either way.
+  closeMobileSheet();
   renderLibrary();
   renderPatchHead();
   $("libDrawer").classList.add("open");
   $("libDrawer").setAttribute("aria-hidden", "false");
-  $("libBackdrop").hidden = isMobileLayout();
+  $("libBackdrop").hidden = false;
   if (!isMobileLayout()) $("libSearch").focus();
 }
 function closeLibrary() {
-  if (!libOpen && !(isMobileLayout() && mobileView === "lib")) return;
+  if (!libOpen) return;
   libOpen = false;
   $("libDrawer").classList.remove("open");
   $("libDrawer").setAttribute("aria-hidden", "true");
   $("libBackdrop").hidden = true;
-  if (isMobileLayout() && mobileView === "lib") setMobileView("edit");
 }
-// RT v10: switch the narrow-width tab view. Leaving the library tab
-// by any route closes the library context; opening the patch tab
-// renders the bank fresh and scrolls the current patch into view.
-function setMobileView(view) {
-  mobileView = view;
-  document.body.dataset.mview = view;
-  const tabs = { edit: "mtabEdit", bank: "mtabBank", lib: "mtabLib", conn: "mtabConn" };
-  for (const [v, id] of Object.entries(tabs)) {
-    const b = $(id);
-    if (!b) continue;
-    b.classList.toggle("active", v === view);
-    if (v === view) b.setAttribute("aria-current", "page");
-    else b.removeAttribute("aria-current");
-  }
-  if (view !== "lib" && libOpen) {
-    libOpen = false;
-    $("libDrawer").classList.remove("open");
-    $("libDrawer").setAttribute("aria-hidden", "true");
-    $("libBackdrop").hidden = true;
-  }
-  if (view === "bank") {
+// RT v12: narrow-width bottom sheets. "bank" holds the patch bank
+// (opened from the header patch number/name), "menu" holds the
+// desktop header + console (opened from ☰). Opening the bank
+// sheet renders it fresh and scrolls the current patch into view.
+function openMobileSheet(name) {
+  closeLibrary();
+  mobileSheet = name;
+  $("mBankSheet").hidden = name !== "bank";
+  $("mMenuSheet").hidden = name !== "menu";
+  $("mSheetBackdrop").hidden = false;
+  if (name === "bank") {
     renderBank();
     requestAnimationFrame(() => {
       const row = document.querySelector(".bank-row.active");
       if (row) row.scrollIntoView({ block: "center" });
     });
   }
-  if (view === "conn") {
-    const app = document.querySelector(".app");
-    if (app) app.scrollTop = 0;
-  }
+  if (name === "menu") $("mMenuSheetBody").scrollTop = 0;
+}
+function closeMobileSheet() {
+  if (!mobileSheet) return;
+  mobileSheet = null;
+  $("mBankSheet").hidden = true;
+  $("mMenuSheet").hidden = true;
+  $("mSheetBackdrop").hidden = true;
+}
+// RT v12: header ◀▶ — step to the previous/next patch (wrapping
+// 001<->100), flushing any deferred save first, exactly like
+// picking from the patch list.
+async function stepPatch(dir) {
+  const n = ((current - 1 + dir + 100) % 100) + 1;
+  await flushDeferredSaveAndWait();
+  current = n; selected = 0; renderAll(); liveSelectPatch(n);
 }
 // Some blocks change parents with the layout. On narrow widths the
 // header notices and the import progress bar move under the slim
-// header so they stay visible in every tab (the 接続 tab hides the
-// workspace, the editor hides the header), and the patch settings
-// card + bank-file bar move into the editor's scroll region below
-// the parameters. Crossing back to PC width restores every node to
-// its original place, so the desktop DOM is exactly as authored.
+// header so they stay visible on the editor screen, the patch
+// settings card + bank-file bar move into the editor's scroll
+// region below the parameters, the patch bank moves into the
+// patch-list sheet, and the desktop header + console move into
+// the ☰ menu sheet. Crossing back to PC width restores every
+// node to its original place, so the desktop DOM is exactly as
+// authored.
 const mobileNodeHomes = new Map();
 function syncMobileTopNodes() {
   const topNodes = [$("noticeNoMidi"), $("noticeIframe"), $("importBar")].filter(Boolean);
   const scrollNodes = [$("patchCard"), $("bankFileBar")].filter(Boolean);
-  const nodes = [...topNodes, ...scrollNodes];
+  const bankNodes = [document.querySelector(".col-bank")].filter(Boolean);
+  const menuNodes = [document.querySelector("header.studio-header"), document.querySelector("footer.console")].filter(Boolean);
+  const nodes = [...topNodes, ...scrollNodes, ...bankNodes, ...menuNodes];
   if (!nodes.length) return;
   for (const n of nodes) {
     if (!mobileNodeHomes.has(n)) mobileNodeHomes.set(n, { parent: n.parentNode, next: n.nextSibling });
@@ -6128,7 +6285,10 @@ function syncMobileTopNodes() {
     for (const n of topNodes) top.appendChild(n);
     const scroll = $("editScroll"), safety = $("safetyNote");
     for (const n of scrollNodes) scroll.insertBefore(n, safety);
+    for (const n of bankNodes) $("mBankSheetBody").appendChild(n);
+    for (const n of menuNodes) $("mMenuSheetBody").appendChild(n);
   } else {
+    closeMobileSheet();
     for (const n of [...nodes].reverse()) {
       const home = mobileNodeHomes.get(n);
       if (home.next && home.next.parentNode === home.parent) home.parent.insertBefore(n, home.next);
@@ -6138,9 +6298,9 @@ function syncMobileTopNodes() {
 }
 
 function renderLibrary() {
-  // Same reasoning as renderBank: no 97-card rebuild while another
-  // mobile tab is showing; openLibrary renders it on entry.
-  if (isMobileLayout() && mobileView !== "lib") return;
+  // Same reasoning as renderBank: no 97-card rebuild while the
+  // library sheet is closed; openLibrary renders it on entry.
+  if (isMobileLayout() && !libOpen) return;
   const list = $("libList");
   list.textContent = "";
   const q = libSearch.trim().toLowerCase();
@@ -6256,7 +6416,7 @@ function addEffect(fx) {
     return;
   }
   // Add mode: the slot the library was opened for, or the first empty
-  // slot when it was opened from the header button / mobile tab. The
+  // slot when it was opened from the PC header button. The
   // effect goes into exactly that slot; gaps before it stay empty.
   let at = libTargetSlot !== null && !ch[libTargetSlot] ? libTargetSlot : -1;
   if (at < 0) for (let i = 0; i < 6; i++) if (!ch[i]) { at = i; break; }
@@ -6641,10 +6801,10 @@ async function doConnect() {
     rtResetSession();
     pushLog("info", "RTライブ反映が有効です。パラメータはドラッグ中に実機へ即時反映され、そのパラメータから選択が外れた時点で自動保存されます（未保存の間はパラメータ名の横に●未保存と表示されます）。");
     showToast("MS-60B+ に接続しました");
-    // RT v10: on a phone the connect button lives in the 接続 tab;
-    // jump to the editor so the automatic import progress and the
-    // chain are what the user watches.
-    if (isMobileLayout()) setMobileView("edit");
+    // RT v12: if connecting from the ☰ menu sheet, close it so
+    // the automatic import progress and the chain are what the
+    // user watches.
+    if (isMobileLayout()) closeMobileSheet();
   } catch (e) {
     await pedal.disconnect().catch(() => undefined);
     tunerOn = false;
@@ -7278,33 +7438,37 @@ function init() {
   $("patchNote").addEventListener("change", commitNameEdit);
   $("bankSearch").addEventListener("input", (e) => { bankSearch = e.target.value; renderBank(); });
   $("libSearch").addEventListener("input", (e) => { libSearch = e.target.value; renderLibrary(); });
-  // RT v10 mobile tab bar: 編集 (chain + parameters) / パッチ (bank)
-  // / ＋追加 (library, targeting the selected empty slot or the first
-  // empty one) / 接続 (connection panel, toolbar, console).
-  mobileView = "edit";
-  document.body.dataset.mview = "edit";
-  $("mtabEdit").addEventListener("click", () => setMobileView("edit"));
-  $("mtabBank").addEventListener("click", () => setMobileView("bank"));
-  $("mtabLib").addEventListener("click", () => {
-    openLibrary(chain()[selected] ? undefined : selected, false);
+  // RT v12 mobile header: patch number/name opens the patch-list
+  // sheet, ◀▶ steps patches, the connect button connects /
+  // disconnects in place, ☰ opens the menu sheet (toolbar +
+  // console). The library opens from context (empty slot tap /
+  // 変更 button) as its own sheet.
+  $("mPatchBtn").addEventListener("click", () => openMobileSheet("bank"));
+  $("mPrevPatch").addEventListener("click", () => { void stepPatch(-1); });
+  $("mNextPatch").addEventListener("click", () => { void stepPatch(1); });
+  $("mConnBtn").addEventListener("click", () => {
+    if (midiState === "connected") void doDisconnect();
+    else void doConnect();
   });
-  $("mtabConn").addEventListener("click", () => setMobileView("conn"));
-  $("mPatchBtn").addEventListener("click", () => setMobileView("bank"));
-  // Picking a patch in the bank on a phone jumps straight to the editor.
+  $("mMenuBtn").addEventListener("click", () => openMobileSheet("menu"));
+  document.querySelectorAll("[data-close-sheet]").forEach((b) =>
+    b.addEventListener("click", closeMobileSheet));
+  $("mSheetBackdrop").addEventListener("click", closeMobileSheet);
+  // Picking a patch from the list sheet closes it back to the editor.
   $("bankList").addEventListener("click", (e) => {
-    if (isMobileLayout() && e.target.closest(".bank-row")) setMobileView("edit");
+    if (isMobileLayout() && e.target.closest(".bank-row")) closeMobileSheet();
   });
-  // Notices / import bar follow the layout; crossing the breakpoint
-  // (rotation, window resize) re-renders the chain in the other form
-  // and carries an open library across as drawer <-> tab.
+  // Moved blocks follow the layout; crossing the breakpoint
+  // (rotation, window resize) re-renders the chain in the other
+  // form and carries an open library across as drawer <-> sheet.
   syncMobileTopNodes();
   const onLayoutChange = () => {
     syncMobileTopNodes();
-    if (isMobileLayout()) setMobileView(libOpen ? "lib" : mobileView);
-    else if (libOpen) {
+    if (libOpen) {
       $("libDrawer").classList.add("open");
       $("libDrawer").setAttribute("aria-hidden", "false");
       $("libBackdrop").hidden = false;
+      renderLibrary();
     }
     renderAll();
   };
@@ -7314,7 +7478,9 @@ function init() {
   $("btnAddFx").addEventListener("click", openLibrary);
   $("btnCloseLib").addEventListener("click", closeLibrary);
   $("libBackdrop").addEventListener("click", closeLibrary);
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeLibrary(); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { closeLibrary(); closeMobileSheet(); }
+  });
   $("btnClearSlot").addEventListener("click", () => {
     pushHistory();
     delete bank[current];
@@ -7351,7 +7517,13 @@ function init() {
   // Header actions
   $("btnConnect").addEventListener("click", doConnect);
   $("btnDisconnect").addEventListener("click", doDisconnect);
-  $("btnRead").addEventListener("click", () => { if (midiState === "connected") doImportAll(false); });
+  $("btnRead").addEventListener("click", () => {
+    if (midiState !== "connected") return;
+    // RT v12: from the ☰ menu sheet, close it so the import
+    // progress bar on the editor screen is visible.
+    closeMobileSheet();
+    doImportAll(false);
+  });
   $("btnReadOne").addEventListener("click", () => {
     if (midiState !== "connected") { showToast("先に MS-60B+ に接続してください"); return; }
     doRead();
@@ -7458,8 +7630,8 @@ function init() {
 
   pedal.onLog((line) => pushLog(line.startsWith("送信") ? "tx" : "rx", line));
   pushLog("info", IS_FILE
-    ? "MS-60B+ PC Studio リアルタイム版（RT v10）起動。ファイルとして開いているので、このまま実機接続できます。"
-    : "MS-60B+ PC Studio リアルタイム版（RT v10）起動。スマホでは下部タブ「編集／パッチ／＋追加／接続」で切り替えて使えます。実機接続は、Androidスマホ／PCの Chrome・Edge でこのページを直接開いて行ってください。");
+    ? "MS-60B+ PC Studio リアルタイム版（RT v12）起動。ファイルとして開いているので、このまま実機接続できます。"
+    : "MS-60B+ PC Studio リアルタイム版（RT v12）起動。スマホでは最上段のパッチ番号タップでパッチ一覧、◀▶で前後パッチ切替、接続ボタンと☰メニューで操作します。実機接続は、Androidスマホ／PCの Chrome・Edge でこのページを直接開いて行ってください。");
   renderAll();
 }
 
