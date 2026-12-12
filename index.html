@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="dark" />
     <link rel="icon" href="data:," />
-    <title>MS-60B+ PC Studio リアルタイム版（RT v12）</title>
+    <title>MS-60B+ PC Studio リアルタイム版（RT v13）</title>
     <style>
       button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
     </style>
@@ -594,15 +594,50 @@
         .ops-dsp.mid { color: #fcd34d; } .ops-dsp.over { color: #f87171; }
         .lcd { margin: 10px; padding: 12px; border-radius: 14px; }
         .lcd-head .fx { font-size: 19px; }
-        .params-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-        .param { padding: 12px; }
-        .param .p-name { font-size: 13px; }
-        .param .p-val { font-size: 16px; }
-        .param input[type="number"].p-num { width: 84px; min-height: 44px; font-size: 16px; }
-        .param input[type="number"].p-raw { min-height: 44px; font-size: 14px; }
+        /* RT v13: one-row parameter layout. Name (fixed width,
+           ellipsised) | control (remaining width) | value. The
+           number box on the right IS the value display (tap it to
+           type a value), so the old head-row value is hidden and
+           the two-row card (~110px) becomes one ~62px row, putting
+           roughly twice as many parameters on screen. Segment /
+           dropdown rows are one row too (name left, control right);
+           only a segment row whose labels cannot fit (.param-wide,
+           set in JS) drops to two rows. The wheel badge is a PC
+           mouse affordance and is not shown here; the armed frame
+           and the ●未保存 marker (a pill on the card's top edge)
+           stay. Desktop keeps the two-row card untouched. */
+        .params-grid { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+        .param {
+          position: relative; display: grid; align-items: center;
+          grid-template-columns: 80px minmax(0, 1fr) auto;
+          column-gap: 8px; row-gap: 6px;
+          min-height: 62px; padding: 6px 10px;
+        }
+        .param .p-head, .param .p-row { display: contents; }
+        .param .p-name {
+          grid-column: 1; min-width: 0; font-size: 13px;
+          white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .param .p-val { display: none; }
+        .param .wheel-badge { display: none !important; }
+        .param .dirty-dot {
+          position: absolute; top: -8px; right: 10px; z-index: 1;
+          border: 1px solid rgba(251,191,36,.7); border-radius: 999px;
+          background: #1c1206; padding: 1px 7px; font-size: 10px; line-height: 1.5;
+        }
+        .param input[type="range"].studio-slider { grid-column: 2; width: 100%; min-width: 0; margin: 0; }
+        .param input[type="number"].p-num {
+          grid-column: 3; width: 66px; min-height: 48px; font-size: 16px; padding: 4px 8px; margin: 0;
+        }
+        .param .p-seg, .param select { grid-column: 2 / -1; min-width: 0; }
+        .param .raw-tag { display: none; }
+        .param input[type="number"].p-raw { grid-column: 2 / -1; min-height: 48px; font-size: 16px; }
+        .param .p-note { grid-column: 1 / -1; margin: 0; }
+        .param.param-wide .p-name { grid-column: 1 / -1; }
+        .param.param-wide .p-seg, .param.param-wide select { grid-column: 1 / -1; }
         .param select { min-height: 48px; font-size: 16px; }
         .param .p-seg-btn { min-height: 48px; font-size: 13px; }
-        input[type="range"].studio-slider { height: 44px; min-height: 44px; touch-action: pan-y; }
+        input[type="range"].studio-slider { height: 48px; min-height: 48px; touch-action: pan-y; }
         input[type="range"].studio-slider::-webkit-slider-thumb { width: 26px; height: 26px; margin-top: -11px; }
         input[type="range"].studio-slider::-moz-range-thumb { width: 18px; height: 18px; }
         .patch-card { margin: 0 10px 10px; }
@@ -748,7 +783,7 @@
           <div class="brand">
             <div class="brand-badge"><span class="zoom">ZOOM</span><span style="color:#71717a">|</span><span class="model">MS-60B+</span></div>
             <div>
-              <div><h1>MS-60B+ PC STUDIO</h1><span class="chip rt-ver">RT v12</span><span class="chip rt-badge">リアルタイム版</span><span class="chip">スマホ対応</span><span class="chip">Family: 0x6E / Model: 0x27</span></div>
+              <div><h1>MS-60B+ PC STUDIO</h1><span class="chip rt-ver">RT v13</span><span class="chip rt-badge">リアルタイム版</span><span class="chip">スマホ対応</span><span class="chip">Family: 0x6E / Model: 0x27</span></div>
               <p class="sub">Web MIDI SysEx Direct Editor &amp; All-Knobs LCD Studio</p>
             </div>
           </div>
@@ -886,7 +921,7 @@
             <p class="safety-points">接続するとバンク側の内容は本体の内容で上書きされます。書き込み中はUSBケーブルを抜かないでください。</p>
             <details class="spec-details">
               <summary>仕様・詳しい説明</summary>
-              <p>【リアルタイム版の動作】接続すると、本体の全パッチ（001〜100）がバンクへ自動で取り込まれます（進み具合が表示され、途中で中断できます／バンク側の内容は本体の内容で上書きされます）。接続中のパラメータ変更は、ドラッグしている最中から実機の編集バッファへ小さなメッセージ（15バイト）で即時反映されます（メモリーへの書き込みはドラッグ中には行いません）。スライダーを離したり値を確定したりしてもすぐには保存せず、そのパラメータは未保存として名前の横に「●未保存」マークが付きます。別のパラメータやパラメータ以外の部分を操作して、そのパラメータから選択が外れた時点で、検証済みの手順で同じ番号のメモリーへ自動保存します（同じパラメータを繰り返し調整しても、選択が外れるまで保存は1回にまとまります）。パッチ切替・バンク操作・切断の前にも未保存分があれば先に保存し、ページを閉じる／隠すときも未保存分があれば保存を試みます。読み戻し照合は裏側で行うので操作は待たされず、不一致が出たときだけコンソールと画面下部の表示で知らせます。スロットのON/OFFとエフェクトの追加（差し替え）も編集バッファへ即時反映され、編集中のスロットは実機の画面にも追随します。編集バッファ方式の確認応答が得られない場合は、その操作だけ従来方式（選択が外れた時点の全体書き込み）で反映し、コンソールに記録します。RT送信の前には Editor ON（0x50）を送り（メモリー保存でOFFに戻るたびに送り直します）、確認応答の待ち時間は1000msです。1回の送信が失敗してもそのパラメータへの送信は打ち切らないので、失敗してもドラッグ中は送信を続けます。接続後の最初のRT送信については、送信バイト列と結果（応答の生バイト／タイムアウト／内容不一致）をコンソールとRTステータスに表示します。RT v7では、ペダルから読み取ったデータで先頭の空きスロット（SLOT 1が空のパッチ）をファイル形式のダミーヘッダーと誤認し、エフェクトの位置が1つ前にずれていた問題を直しました（ずれた位置へのRT送信は実機の空きスロットに届くため、ドラッグに音がついてきませんでした）。あわせて、RT送信とメモリー保存が同時に走らないよう直列化し、ライブ反映が応答なしで止まった場合もパッチ切替や保存の成功時に自動で再試行するようにしました。パッチ選択（実機も切替）・名前変更・全クリア（空パッチ「EMPTY」として書き込み）・移動や削除などの構成変更は従来通りメモリー書き込みで反映されます。ライブ書込の前にはそのメモリーの元の内容を自動でバックアップし、「元に戻す」で復元できます。編集は「編集Undo / Redo」で取り消し・やり直しができます。書き込み中はUSBケーブルを抜かないでください。RT v10ではスマホ幅（1023px以下）のレイアウトをHandy Guitar Lab風に作り直しました: 下部タブ「編集／パッチ／＋追加／接続」で切り替え、編集画面ではパッチ名・接続状態・●未保存の細いヘッダーと6枠チェーン（ランプタップでON/OFF、空き枠は点線の＋）を固定表示し、選択中スロットの変更・削除・移動ボタン行の下でパラメータだけが縦スクロールします。パッチ名・メモ・プリセット等の設定はパラメータの下、接続・READ ALL／WRITE・バンクJSON・.zptc・チューナー・コンソールは「接続」タブにあります。RT v11ではスマホ幅のパラメータスライダーを相対ドラッグ方式にしました: スライダーに触れただけでは値は変わらず、横にドラッグした量だけ現在値から増減します（縦の動きはそのままスクロールになります）。RT v12ではスマホ幅の下部タブバーを廃止し、編集画面を唯一のメイン画面にしました（パラメータ領域はその分広がります）: 最上段のパッチ番号・名前をタップするとパッチ一覧シートが開いて選択でき、◀▶で前後のパッチへ切り替えられます。接続／切断ボタンも最上段にあり、READ ALL・WRITE・バンク保存/読込（JSON）・.zptc保存/読込・チューナー・元に戻す・コンソールは最上段の☰メニューシートに入っています。エフェクトライブラリは空きスロットのタップ／「変更」ボタンからシート表示します。PC幅（1024px以上）の表示とスライダー操作、RTライブ送信・選択解除時保存などの動作は従来通りです。</p>
+              <p>【リアルタイム版の動作】接続すると、本体の全パッチ（001〜100）がバンクへ自動で取り込まれます（進み具合が表示され、途中で中断できます／バンク側の内容は本体の内容で上書きされます）。接続中のパラメータ変更は、ドラッグしている最中から実機の編集バッファへ小さなメッセージ（15バイト）で即時反映されます（メモリーへの書き込みはドラッグ中には行いません）。スライダーを離したり値を確定したりしてもすぐには保存せず、そのパラメータは未保存として名前の横に「●未保存」マークが付きます。別のパラメータやパラメータ以外の部分を操作して、そのパラメータから選択が外れた時点で、検証済みの手順で同じ番号のメモリーへ自動保存します（同じパラメータを繰り返し調整しても、選択が外れるまで保存は1回にまとまります）。パッチ切替・バンク操作・切断の前にも未保存分があれば先に保存し、ページを閉じる／隠すときも未保存分があれば保存を試みます。読み戻し照合は裏側で行うので操作は待たされず、不一致が出たときだけコンソールと画面下部の表示で知らせます。スロットのON/OFFとエフェクトの追加（差し替え）も編集バッファへ即時反映され、編集中のスロットは実機の画面にも追随します。編集バッファ方式の確認応答が得られない場合は、その操作だけ従来方式（選択が外れた時点の全体書き込み）で反映し、コンソールに記録します。RT送信の前には Editor ON（0x50）を送り（メモリー保存でOFFに戻るたびに送り直します）、確認応答の待ち時間は1000msです。1回の送信が失敗してもそのパラメータへの送信は打ち切らないので、失敗してもドラッグ中は送信を続けます。接続後の最初のRT送信については、送信バイト列と結果（応答の生バイト／タイムアウト／内容不一致）をコンソールとRTステータスに表示します。RT v7では、ペダルから読み取ったデータで先頭の空きスロット（SLOT 1が空のパッチ）をファイル形式のダミーヘッダーと誤認し、エフェクトの位置が1つ前にずれていた問題を直しました（ずれた位置へのRT送信は実機の空きスロットに届くため、ドラッグに音がついてきませんでした）。あわせて、RT送信とメモリー保存が同時に走らないよう直列化し、ライブ反映が応答なしで止まった場合もパッチ切替や保存の成功時に自動で再試行するようにしました。パッチ選択（実機も切替）・名前変更・全クリア（空パッチ「EMPTY」として書き込み）・移動や削除などの構成変更は従来通りメモリー書き込みで反映されます。ライブ書込の前にはそのメモリーの元の内容を自動でバックアップし、「元に戻す」で復元できます。編集は「編集Undo / Redo」で取り消し・やり直しができます。書き込み中はUSBケーブルを抜かないでください。RT v10ではスマホ幅（1023px以下）のレイアウトをHandy Guitar Lab風に作り直しました: 下部タブ「編集／パッチ／＋追加／接続」で切り替え、編集画面ではパッチ名・接続状態・●未保存の細いヘッダーと6枠チェーン（ランプタップでON/OFF、空き枠は点線の＋）を固定表示し、選択中スロットの変更・削除・移動ボタン行の下でパラメータだけが縦スクロールします。パッチ名・メモ・プリセット等の設定はパラメータの下、接続・READ ALL／WRITE・バンクJSON・.zptc・チューナー・コンソールは「接続」タブにあります。RT v11ではスマホ幅のパラメータスライダーを相対ドラッグ方式にしました: スライダーに触れただけでは値は変わらず、横にドラッグした量だけ現在値から増減します（縦の動きはそのままスクロールになります）。RT v12ではスマホ幅の下部タブバーを廃止し、編集画面を唯一のメイン画面にしました（パラメータ領域はその分広がります）: 最上段のパッチ番号・名前をタップするとパッチ一覧シートが開いて選択でき、◀▶で前後のパッチへ切り替えられます。接続／切断ボタンも最上段にあり、READ ALL・WRITE・バンク保存/読込（JSON）・.zptc保存/読込・チューナー・元に戻す・コンソールは最上段の☰メニューシートに入っています。エフェクトライブラリは空きスロットのタップ／「変更」ボタンからシート表示します。RT v13ではスマホ幅のパラメータ行を一段にしました: 左にパラメータ名、中央にスライダー（セグメントボタン／ドロップダウンも同様）、右に値表示を並べ、値表示をタップするとそのまま数値を入力できます（従来の右上の値と数値入力ボックスの重複は解消）。行の高さが約半分になり、1画面に見えるパラメータ数が増えます。相対ドラッグの感度は行幅基準のままで、●未保存表示と選択中パラメータの枠強調も従来通りです（ホイール有効バッジはスマホ幅では表示しません）。PC幅（1024px以上）の表示とスライダー操作、RTライブ送信・選択解除時保存などの動作は従来通りです。</p>
             </details>
           </div>
           </div>
@@ -4999,7 +5034,7 @@ class PedalMidi {
     </script>
     <script>
 "use strict";
-/* MS-60B+ PC Studio リアルタイム版（RT v12）— UI logic
+/* MS-60B+ PC Studio リアルタイム版（RT v13）— UI logic
    (vanilla port of the PC Studio React app). Bank storage is
    file-based: export/import JSON. Based on the standalone v22 build;
    only the live-reflection path differs (edit-buffer RT layer).
@@ -5421,7 +5456,11 @@ function buildParamControl(fx, paramIndex, rawValue, onChange, slotRaw) {
   const accent = catOf(fx).accent;
   const wrap = el("div", "param");
   const head = el("div", "p-head");
-  head.appendChild(el("span", "p-name", pname));
+  const nameSpan = el("span", "p-name", pname);
+  // RT v13: on narrow widths the name sits in a fixed-width column
+  // and may ellipsise; keep the full name reachable via title.
+  nameSpan.title = pname;
+  head.appendChild(nameSpan);
   const valSpan = el("span", "p-val", displayValue(fx, rawValue, paramIndex, slotRaw));
   head.appendChild(valSpan);
   wrap.appendChild(head);
@@ -5544,7 +5583,15 @@ function buildParamControl(fx, paramIndex, rawValue, onChange, slotRaw) {
     const num = el("input", "p-num");
     num.type = "number"; num.min = String(c.min); num.max = String(c.max); num.step = String(c.step);
     num.value = String(value);
+    // RT v13: on narrow widths this box is the value display itself
+    // (the head-row value is hidden there), so tapping it is how a
+    // value is typed in: give it the right keyboard and select the
+    // current value on focus so typing replaces it outright.
+    num.inputMode = c.step < 1 ? "decimal" : "numeric";
     num.setAttribute("aria-label", `${fx.name} ${pname} 数値`);
+    num.addEventListener("focus", () => {
+      if (isMobileLayout()) { try { num.select(); } catch { /* best-effort */ } }
+    });
     const set = (v, src, commit) => {
       try {
         const raw = codecEncode(c, v);
@@ -5591,7 +5638,11 @@ function buildParamControl(fx, paramIndex, rawValue, onChange, slotRaw) {
         locked: false,
         abandoned: false,   // vertical-first gesture: left to scrolling
         changed: false,     // an intermediate value was already sent
-        rowWidth: row.getBoundingClientRect().width || slider.getBoundingClientRect().width || 1,
+        // RT v13: sensitivity stays based on the whole card width,
+        // not the (now shorter) slider, so the one-row layout does
+        // not make the drag twitchier. (.p-row is display:contents
+        // at this width and has no box of its own to measure.)
+        rowWidth: wrap.getBoundingClientRect().width || slider.getBoundingClientRect().width || 1,
       };
       try { slider.setPointerCapture(e.pointerId); } catch { /* capture is best-effort */ }
       // preventDefault above stops the native focus; restore it so
@@ -5653,7 +5704,20 @@ function buildParamControl(fx, paramIndex, rawValue, onChange, slotRaw) {
       }
       set(Number(slider.value), slider, true);
     });
-    num.addEventListener("change", () => set(Number(num.value), num, true));
+    num.addEventListener("change", () => {
+      // Typed entry (the value box is the value display on narrow
+      // widths): an empty / non-numeric entry restores the current
+      // value instead of jumping to 0, and an out-of-range entry is
+      // clamped so the box never shows a value the slider does not.
+      const typed = Number(num.value);
+      if (num.value.trim() === "" || !Number.isFinite(typed)) {
+        num.value = slider.value;
+        return;
+      }
+      const v = Math.max(c.min, Math.min(c.max, typed));
+      num.value = String(v);
+      set(v, num, true);
+    });
     wrap.addEventListener("wheel", (e) => {
       if (e.ctrlKey || e.metaKey) return;
       if (wheelArmedKey !== wheelKey) return;
@@ -5697,6 +5761,12 @@ function buildParamControl(fx, paramIndex, rawValue, onChange, slotRaw) {
     // deferred (deselect-time) auto-save, display-slot follow and
     // Undo/Redo are unaffected. Enums with 5+ options keep the dropdown.
     const seg = el("div", "p-seg");
+    // RT v13: narrow widths put name and segment buttons on one row;
+    // only labels too long for that drop the row to two lines
+    // (.param-wide). No current effect trips this — it is a guard
+    // for future catalog entries.
+    if (options.some((o) => o.length > 10) || options.join("").length > 26)
+      wrap.classList.add("param-wide");
     seg.setAttribute("role", "group");
     seg.setAttribute("aria-label", `${fx.name} ${pname}`);
     seg.style.setProperty("--seg-accent", accent);
